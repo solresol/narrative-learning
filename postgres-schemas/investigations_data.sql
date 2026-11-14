@@ -45,6 +45,28 @@ INSERT INTO models(model,training_model,inference_model,example_count,patience) 
 INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('qwq','qwq:32b','gpt-4o-mini',3,3) ON CONFLICT DO NOTHING;
 INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('llamaphi','llama3.3:latest','phi4:latest',3,3) ON CONFLICT DO NOTHING;
 INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('random','random','random',3,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('openai5','gpt-5-main','gpt-4o-mini',3,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('openai510','gpt-5-main','gpt-4o-mini',10,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('openai51','gpt-5.1','gpt-4o-mini',3,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('openai5110','gpt-5.1','gpt-4o-mini',10,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('openai52','gpt-5.2','gpt-4o-mini',3,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('openai5210','gpt-5.2','gpt-4o-mini',10,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('openai52pro','gpt-5.2-pro','gpt-4o-mini',3,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('openai52pro10','gpt-5.2-pro','gpt-4o-mini',10,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('opus41','claude-opus-4-1-20250805','gpt-5-mini',3,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('opus4110','claude-opus-4-1-20250805','gpt-5-mini',10,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('haiku45','claude-haiku-4-5-20251001','gpt-4o-mini',3,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('haiku4510','claude-haiku-4-5-20251001','gpt-4o-mini',10,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('opus45','claude-opus-4-5-20251101','gpt-5-mini',3,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('opus4510','claude-opus-4-5-20251101','gpt-5-mini',10,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('gemini25pro','gemini-2.5-pro','gpt-4o-mini',3,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('gemini25pro10','gemini-2.5-pro','gpt-4o-mini',10,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('gemini25flash','gemini-2.5-flash','gpt-4o-mini',3,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('gemini25flash10','gemini-2.5-flash','gpt-4o-mini',10,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('gemini3pro','gemini-3-pro','gpt-4o-mini',3,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('gemini3pro10','gemini-3-pro','gpt-4o-mini',10,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('gemini3flash','gemini-3-flash','gpt-4o-mini',3,3) ON CONFLICT DO NOTHING;
+INSERT INTO models(model,training_model,inference_model,example_count,patience) VALUES ('gemini3flash10','gemini-3-flash','gpt-4o-mini',10,3) ON CONFLICT DO NOTHING;
 
 
 
