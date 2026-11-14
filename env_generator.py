@@ -31,31 +31,57 @@ def generate_env_files(datasets, models, base_dir):
             model_mapping = {
                 # OpenAI models
                 "openai": "gpt-4o",
-                "openai10": "gpt-4o", 
+                "openai10": "gpt-4o",
                 "openai10o1": "o1",
                 "openailong": "gpt-4o-mini",
                 "openai41": "gpt-4.1",
                 "openai4110": "gpt-4.1",
                 "openai45": "gpt-4.5-preview",
                 "openai4510": "gpt-4.5-preview",
+                "openai5": "gpt-5-main",
+                "openai510": "gpt-5-main",
+                "openai51": "gpt-5.1",
+                "openai5110": "gpt-5.1",
+                "openai52": "gpt-5.2",
+                "openai5210": "gpt-5.2",
+                "openai52pro": "gpt-5.2-pro",
+                "openai52pro10": "gpt-5.2-pro",
                 "openaio1": "o1",
                 "openaio3": "o3",
                 "openaio310": "o3",
-                
+
                 # Anthropic models
                 "anthropic": "claude-3-5-haiku-20241022",
                 "anthropic10": "claude-3-5-haiku-20241022",
                 "anthropic37": "claude-3-7-sonnet-20250219",
                 "anthropic3710": "claude-3-7-sonnet-20250219",
-                
+                "sonnet40": "claude-sonnet-4-20250514",
+                "sonnet4010": "claude-sonnet-4-20250514",
+                "opus40": "claude-opus-4-20250514",
+                "opus4010": "claude-opus-4-20250514",
+                "opus41": "claude-opus-4-1-20250805",
+                "opus4110": "claude-opus-4-1-20250805",
+                "haiku45": "claude-haiku-4-5-20251001",
+                "haiku4510": "claude-haiku-4-5-20251001",
+                "opus45": "claude-opus-4-5-20251101",
+                "opus4510": "claude-opus-4-5-20251101",
+
                 # Google models
                 "gemini": "gemini-2.0-flash",
                 "gemini10": "gemini-2.0-flash",
                 "gemini25": "gemini-2.5-pro-exp-03-25",
-                "gemini2510": "gemini-2.5-pro-exp-03-25", 
+                "gemini2510": "gemini-2.5-pro-exp-03-25",
+                "gemini25pro": "gemini-2.5-pro",
+                "gemini25pro10": "gemini-2.5-pro",
+                "gemini25flash": "gemini-2.5-flash",
+                "gemini25flash10": "gemini-2.5-flash",
                 "geminipro": "gemini-2.0-pro-exp",
                 "geminipro10": "gemini-2.0-pro-exp",
-                
+                "gemini3pro": "gemini-3-pro",
+                "gemini3pro10": "gemini-3-pro",
+                "gemini3flash": "gemini-3-flash",
+                "gemini3flash10": "gemini-3-flash",
+
                 # Other models
                 "gemma": "gemma3:27b",
                 "gemma3": "gemma3:27b",

@@ -44,6 +44,11 @@ OPENAI_MODELS = {
     "gpt-4.1-mini",
     "gpt-4.5-preview",
     "gpt-3.5-turbo",
+    "gpt-5-main",
+    "gpt-5-mini",
+    "gpt-5.1",
+    "gpt-5.2",
+    "gpt-5.2-pro",
 }
 
 
@@ -629,11 +634,11 @@ def dispatch_prediction_prompt(model, prompt, valid_predictions):
         return random_prediction(model, prompt, valid_predictions)
     if model in ['phi4:latest', 'llama3.3:latest', 'falcon3:1b', 'falcon3:10b', 'gemma2:27b', 'gemma2:2b', 'phi4-mini', 'deepseek-r1:70b', 'qwq:32b', 'gemma3:27b', 'cogito:70b']:
         return ollama_prediction(model, prompt, valid_predictions)
-    if model in ["claude-3-5-haiku-20241022", "claude-3-5-sonnet-20241022", "claude-3-7-sonnet-20250219"]:
+    if model in ["claude-3-5-haiku-20241022", "claude-3-5-sonnet-20241022", "claude-3-7-sonnet-20250219", "claude-opus-4-1-20250805", "claude-haiku-4-5-20251001", "claude-opus-4-5-20251101"]:
         return claude_prediction(model, prompt, valid_predictions)
-    if model in ["gpt-4o", "gpt-4o-mini", 'o1', 'o3', 'gpt-4.1', 'gpt-4.5-preview', 'gpt-3.5-turbo', 'gpt-4.1-mini', 'gpt-4o-2024-11-20']:
+    if model in ["gpt-4o", "gpt-4o-mini", 'o1', 'o3', 'gpt-4.1', 'gpt-4.5-preview', 'gpt-3.5-turbo', 'gpt-4.1-mini', 'gpt-4o-2024-11-20', 'gpt-5-main', 'gpt-5-mini', 'gpt-5.1', 'gpt-5.2', 'gpt-5.2-pro']:
         return openai_prediction(model, prompt, valid_predictions)
-    if model in ["gemini-2.0-flash", "gemini-2.0-pro", "gemma-3-27b-it", "gemini-2.0-pro-exp", "gemini-2.5-pro-exp-03-25"]:
+    if model in ["gemini-2.0-flash", "gemini-2.0-pro", "gemma-3-27b-it", "gemini-2.0-pro-exp", "gemini-2.5-pro-exp-03-25", "gemini-2.5-pro", "gemini-2.5-flash", "gemini-3-pro", "gemini-3-flash"]:
         return gemini_prediction(model, prompt, valid_predictions)
     print(model)
     raise UnknownModel
@@ -717,11 +722,11 @@ def dispatch_reprompt_prompt(model, prompting_creation_prompt):
         return random_reprompt(model, prompting_creation_prompt)
     if model in ['phi4:latest', 'llama3.3:latest', 'falcon3:1b', 'falcon3:10b', 'gemma2:27b', 'gemma2:2b', 'phi4-mini', 'deepseek-r1:70b', 'qwq:32b', 'gemma3:27b', 'cogito:70b']:
         return ollama_reprompt(model, prompting_creation_prompt)
-    if model in ["claude-3-5-haiku-20241022", "claude-3-5-sonnet-20241022", "claude-3-7-sonnet-20250219", "claude-sonnet-4-20250514", "claude-opus-4-20250514"]:
+    if model in ["claude-3-5-haiku-20241022", "claude-3-5-sonnet-20241022", "claude-3-7-sonnet-20250219", "claude-sonnet-4-20250514", "claude-opus-4-20250514", "claude-opus-4-1-20250805", "claude-haiku-4-5-20251001", "claude-opus-4-5-20251101"]:
         return claude_reprompt(model, prompting_creation_prompt)
-    if model in ["gpt-4o", "gpt-4o-mini", 'o1',  'o3', 'gpt-4.1', 'gpt-4.5-preview', 'gpt-3.5-turbo', 'gpt-4o-2024-11-20']:
+    if model in ["gpt-4o", "gpt-4o-mini", 'o1',  'o3', 'gpt-4.1', 'gpt-4.5-preview', 'gpt-3.5-turbo', 'gpt-4o-2024-11-20', 'gpt-5-main', 'gpt-5-mini', 'gpt-5.1', 'gpt-5.2', 'gpt-5.2-pro']:
         return openai_reprompt(model, prompting_creation_prompt)
-    if model in ["gemini-2.0-flash", "gemini-2.0-pro", "gemma-3-27b-it", "gemini-2.0-pro-exp", "gemini-2.5-pro-exp-03-25"]:
+    if model in ["gemini-2.0-flash", "gemini-2.0-pro", "gemma-3-27b-it", "gemini-2.0-pro-exp", "gemini-2.5-pro-exp-03-25", "gemini-2.5-pro", "gemini-2.5-flash", "gemini-3-pro", "gemini-3-flash"]:
         return gemini_reprompt(model, prompting_creation_prompt)
     sys.stderr.write(f"{model}\n")
     raise UnknownModel
