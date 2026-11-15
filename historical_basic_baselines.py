@@ -31,7 +31,7 @@ def pipeline(name, numeric, categorical):
 
 def run(output):
     out = Path(output); out.mkdir(parents=True, exist_ok=False)
-    conn = psycopg2.connect(dbname='narrative', port=5433)
+    conn = psycopg2.connect(dbname='narrative', port=5432)
     conn.set_session(readonly=True, isolation_level='REPEATABLE READ')
     cur=conn.cursor(); cur.execute("select current_setting('server_version_num')::int,pg_current_snapshot()::text")
     version,snapshot=cur.fetchone()
@@ -71,7 +71,7 @@ def run(output):
                 for entity,t,p in zip(test[key],truth,pred):predictions.append({'dataset':dataset,'split_id':split,'baseline':name,'entity_id':str(entity),'truth':labels[t],'prediction':labels[p]})
     conn.rollback();conn.close()
     write_csv(out/'metrics.csv',results);write_csv(out/'predictions.csv',predictions)
-    manifest={'policy':'matched-split-supplemental-baselines-v1','source_port':5433,'source_server_version':version,'snapshot':snapshot,'python':platform.python_version(),'sklearn':sklearn.__version__,'numpy':np.__version__,'cohorts':metadata,'notes':['Raw DB unchanged. No model API calls.','Fit preprocessing and estimator on TRAIN only. Validation unused.','Default logistic C=1, max_iter=10000; default unrestricted tree; random_state=0. No hyperparameter search.','Supplemental reproducible baseline rerun, NOT identical to historical seven-method suite.','Legacy stored lower confidence bounds are not point accuracy.'], 'source_code_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    manifest={'policy':'matched-split-supplemental-baselines-v1','source_port':5432,'source_server_version':version,'snapshot':snapshot,'python':platform.python_version(),'sklearn':sklearn.__version__,'numpy':np.__version__,'cohorts':metadata,'notes':['Raw DB unchanged. No model API calls.','Fit preprocessing and estimator on TRAIN only. Validation unused.','Default logistic C=1, max_iter=10000; default unrestricted tree; random_state=0. No hyperparameter search.','Supplemental reproducible baseline rerun, NOT identical to historical seven-method suite.','Legacy stored lower confidence bounds are not point accuracy.'], 'source_code_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
     manifest['source_dependencies']={p:hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in ['modules/baseline_data.py','historical_reanalysis.py']+[str(path) for _,path in configs]}
     manifest['artifacts']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in out.glob('*.csv')}
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2,default=json_default)+'\n')

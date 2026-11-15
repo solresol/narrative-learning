@@ -1,5 +1,17 @@
 # Database configuration
 
+## Standard-port deployment
+
+This revision targets PostgreSQL 18 on port **5432** on Raksasa. Activate its
+connection defaults and guards together with the final cluster port change.
+Database names, application roles, authentication and schedule times stay the
+same. Earlier dated migration records below describe the temporary 5433 phase.
+
+Keep the PostgreSQL 16 cluster registered and its original data intact, stopped
+and without automatic startup after the handoff. Do not resume writes to an old
+copy after PostgreSQL 18 writes without first reconciling the newer data.
+
+
 Verified 14 November 2026 on Raksasa: production database `narrative`, PostgreSQL
 18/main, Unix socket `/var/run/postgresql`, port `5433`, existing peer role
 `narrative`, canonical database OID 739655886 (owner `gregb`). No credentials,

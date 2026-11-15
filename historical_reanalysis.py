@@ -212,6 +212,6 @@ def run(args):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--database',default='narrative')
-    parser.add_argument('--port',type=int,default=5433)
+    parser.add_argument('--port',type=int,default=5432)
     parser.add_argument('--output',required=True)
     run(parser.parse_args())
