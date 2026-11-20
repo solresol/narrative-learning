@@ -45,3 +45,7 @@ The Pausanias site demonstrates how a little CSS can improve readability and per
 
 		By making these adjustmentsmapping baseline names consistently, switching to Plotly for dualpurpose charts, using interactive tables with CSV download and adopting a coherent theme like that of Pausaniasyou can transform the narrativelearning site from a plain HTML dump into a polished, userfriendly web resource while still satisfying your research requirements.
 
+
+## Narrative inference benchmark
+
+- [ ] Run the [next-generation inference benchmark](planning/NEXTGEN_INFERENCE_BENCHMARK.md), starting with the bounded OpenAI synthetic smoke and following the staged provider and evaluation tasks.
