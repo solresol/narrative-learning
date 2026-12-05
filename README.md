@@ -36,6 +36,25 @@ This approach offers several potential advantages:
 
 ## Usage
 
+### Standalone classroom demo
+
+Run `uv run standalone.py --dataset example.sqlite --database demo-results.sqlite`
+with a DataPainter SQLite dataset. The opening “Choose randomly” round runs
+locally. After processing and finalizing it, press **g** to ask GPT-6.2 Sol
+for a rule revision. Later rows use GPT-6 Luna Decisions to apply the rule.
+The revision sends training evidence only, never validation examples or scores.
+Decisions receives only the rule, the current row's features, and the allowed
+labels. Do not use private or unapproved data with this API-backed demo.
+
+Both models use the usual `~/.openai.key` file. Decisions also accepts an optional
+`OPENAI_PROJECT_ID` for project selection. Set `rule_writer_model` in the TOML
+passed via `--config` to override the writer without changing the interpreter.
+A refused or malformed decision stops at that row rather than recording a
+random guess. Press **Space** to retry. These defaults do not change the stored
+research recipes or benchmark models.
+
+### Research runner
+
 The old Makefile targets for building dataset databases no longer work.
 Use the following sequence to create the PostgreSQL database, populate
 each dataset and run the investigations.

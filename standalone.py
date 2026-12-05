@@ -40,6 +40,7 @@ except ModuleNotFoundError:  # pragma: no cover - optional dependency
 from rich.markdown import Markdown as RichMarkdown
 from rich.text import Text
 import llmcall
+from modules import classroom_decisions
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import LabelEncoder
@@ -147,6 +148,7 @@ class AppConfig:
     dataset_path: Optional[Path] = None
     stub_mode: bool = True
     theme_path: Optional[Path] = None
+    rule_writer_model: str = llmcall.OPENAI_RULE_WRITER_SOL
 
     @classmethod
     def load(cls, path: Optional[Path]) -> "AppConfig":
@@ -164,13 +166,18 @@ class AppConfig:
             )
         if not isinstance(data, dict):
             raise TypeError("Config root must be a mapping")
+        defaults = cls()
+        writer = data.get("rule_writer_model", defaults.rule_writer_model)
+        if not isinstance(writer, str) or not writer.strip():
+            raise ValueError("rule_writer_model must be a nonempty string")
         return cls(
-            model_name=str(data.get("model_name", cls.model_name)),
-            temperature=float(data.get("temperature", cls.temperature)),
+            model_name=str(data.get("model_name", defaults.model_name)),
+            temperature=float(data.get("temperature", defaults.temperature)),
             api_key_env=data.get("api_key_env"),
             dataset_path=Path(data["dataset_path"]) if data.get("dataset_path") else None,
-            stub_mode=bool(data.get("stub_mode", cls.stub_mode)),
+            stub_mode=bool(data.get("stub_mode", defaults.stub_mode)),
             theme_path=Path(data["theme_path"]) if data.get("theme_path") else None,
+            rule_writer_model=writer.strip(),
         )
 
 
@@ -528,6 +535,26 @@ Entity Data:
             predictions.append(prediction)
 
         return predictions
+
+
+class DecisionsModelAdapter(ModelAdapter):
+    """Keep the initial random round local and surface later abstentions."""
+
+    name = "GPT-6 Luna Decisions"
+
+    def generate(self, prompt: str, rows: Sequence[DatasetRow]) -> List[str]:
+        if prompt.strip() == "Choose randomly":
+            return [random.choice(self.valid_predictions) for _ in rows]
+        return [
+            classroom_decisions.predict(
+                prompt, {"Feature A": row.feature_a, "Feature B": row.feature_b},
+                self.valid_predictions,
+            )
+            for row in rows
+        ]
+
+    def __init__(self, valid_predictions: List[str]) -> None:
+        self.valid_predictions = valid_predictions
 
 
 class PromptManager:
@@ -1428,6 +1455,7 @@ class StandaloneApp(App[None]):
         baseline_metrics: Optional[List[BaselineMetrics]] = None,
         export_path: Optional[Path],
         max_rounds: Optional[int],
+        rule_writer_model: str = llmcall.OPENAI_RULE_WRITER_SOL,
     ) -> None:
         super().__init__()
         self.dataset = dataset
@@ -1438,6 +1466,7 @@ class StandaloneApp(App[None]):
         self.baseline_metrics = baseline_metrics or []
         self.export_path = export_path
         self.max_rounds = max_rounds
+        self.rule_writer_model = rule_writer_model
         self.rounds: List[RoundRecord] = database.fetch_rounds()
         self.engine = RoundEngine(split, database, model, prompt_manager)
         self.current_round: Optional[RoundRecord] = None
@@ -1517,7 +1546,11 @@ class StandaloneApp(App[None]):
             self.post_message(message)
 
         async def worker() -> None:
-            await loop.run_in_executor(None, self.engine.process_unprocessed_points, notify)
+            try:
+                await loop.run_in_executor(None, self.engine.process_unprocessed_points, notify)
+            except classroom_decisions.DecisionUnavailable as error:
+                self.query_one(EventLog).error(f"{error} No guess was recorded. SPACE retries this row.")
+                return
             self.query_one(EventLog).info("Processing complete. Press 'r' to finalize round or 'p' to edit prompt.")
 
         self._worker = asyncio.create_task(worker())
@@ -1543,13 +1576,17 @@ class StandaloneApp(App[None]):
             self.post_message(message)
 
         async def worker() -> None:
-            record = await loop.run_in_executor(None, self.engine.run_round, notify)
+            try:
+                record = await loop.run_in_executor(None, self.engine.run_round, notify)
+            except classroom_decisions.DecisionUnavailable as error:
+                self.query_one(EventLog).error(f"{error} The round was not finalized. SPACE retries this row.")
+                return
             self.post_message(RoundFinished(record))
 
         self._worker = asyncio.create_task(worker())
 
     def _build_reprompt_prompt(self, record: RoundRecord) -> Tuple[str, List[RoundExample]]:
-        """Build a prompt asking gpt-5 to improve the current prompt based on results.
+        """Build a request for the rule writer to improve the prompt based on results.
 
         Uses TRAINING data only (not validation data) to avoid training on the test set.
 
@@ -1564,9 +1601,7 @@ class StandaloneApp(App[None]):
         log.info(f"_build_reprompt_prompt: training_examples has {len(train_examples)} items")
 
         if not train_examples:
-            # Fallback to validation examples if training examples not available (old data)
-            train_examples = record.examples
-            log.info(f"_build_reprompt_prompt: Falling back to validation examples: {len(train_examples)} items")
+            raise ValueError("A new round with training examples is required before revision.")
 
         # Show incorrect examples (up to 5) and correct examples (up to 3)
         incorrect = [ex for ex in train_examples if not ex.correct]
@@ -1635,8 +1670,6 @@ Total training examples: {train_total}
 Correct: {train_correct}
 Incorrect: {len(incorrect)}
 
-(Note: Validation accuracy is {record.metrics.accuracy:.1%}, but we show TRAINING data below to avoid overfitting to the validation set.)
-
 ### Confusion Matrix (Training Data)
 {chr(10).join(matrix_lines)}
 
@@ -1654,7 +1687,7 @@ Based on this analysis of the TRAINING data, please generate an improved prompt 
         return prompt, shown_examples
 
     async def action_generate_prompt(self) -> None:
-        """Generate a new prompt using gpt-5 based on the latest round results (g key)."""
+        """Generate a new rule from the latest round results (g key)."""
         if self._worker and not self._worker.done():
             self.query_one(EventLog).warning("Wait for processing to complete first")
             return
@@ -1666,30 +1699,21 @@ Based on this analysis of the TRAINING data, please generate an improved prompt 
         # Use the most recent round
         latest_round = self.rounds[-1]
 
-        self.query_one(EventLog).info(f"Generating new prompt with gpt-5 based on Round {latest_round.id}...")
+        writer = self.rule_writer_model
+        self.query_one(EventLog).info(f"Generating new prompt with {writer} based on Round {latest_round.id}...")
         loop = asyncio.get_running_loop()
 
         async def worker() -> None:
             try:
-                # Check if we have training or validation examples
-                has_train = latest_round.training_examples and len(latest_round.training_examples) > 0
-                has_val = latest_round.examples and len(latest_round.examples) > 0
-
-                if not has_train and not has_val:
-                    self.query_one(EventLog).error(
-                        f"Round {latest_round.id} has no examples. "
-                        "Please finalize a new round (SPACE then 'r') before generating a prompt."
+                if not latest_round.training_examples:
+                    self.query_one(EventLog).warning(
+                        f"Round {latest_round.id} has no training examples. "
+                        "Run a fresh round (SPACE then 'r'); validation stays private."
                     )
                     return
 
-                if not has_train:
-                    self.query_one(EventLog).warning(
-                        f"Round {latest_round.id} has no training examples (old round format). "
-                        "Using validation examples instead. Consider finalizing a new round for better results."
-                    )
-
                 # Build the reprompt and get the examples that will be shown
-                self.query_one(EventLog).info("Building prompt for GPT-5...")
+                self.query_one(EventLog).info("Building rule revision request...")
                 log.info("About to call _build_reprompt_prompt")
                 reprompt_prompt, shown_examples = self._build_reprompt_prompt(latest_round)
                 log.info("Returned from _build_reprompt_prompt")
@@ -1697,23 +1721,28 @@ Based on this analysis of the TRAINING data, please generate an improved prompt 
 
                 # Highlight the rows that are being used as examples
                 # TODO: Fix highlighting - currently hangs at get_row_at()
-                # For now, skip highlighting to get GPT-5 call working
+                # For now, skip highlighting while the rule-writer call runs
                 log.info(f"Skipping highlighting ({len(shown_examples)} examples would be highlighted)")
                 self.query_one(EventLog).info(f"Will analyze {len(shown_examples)} training examples (highlighting disabled temporarily)")
 
-                # Call gpt-5 to generate a new prompt
-                self.query_one(EventLog).info("Calling GPT-5 to generate new prompt...")
-                log.info(f"Calling dispatch_reprompt_prompt with model=gpt-5")
+                self.query_one(EventLog).info(f"Calling {writer} to generate new prompt...")
+                log.info(f"Calling dispatch_reprompt_prompt with model={writer}")
 
                 new_prompt_data, process_info = await loop.run_in_executor(
                     None,
                     llmcall.dispatch_reprompt_prompt,
-                    "gpt-5",
+                    writer,
                     reprompt_prompt
                 )
 
-                log.info(f"GPT-5 returned: {new_prompt_data}")
-                self.query_one(EventLog).info("GPT-5 response received")
+                usage = {}
+                if process_info:
+                    with contextlib.suppress(TypeError, ValueError):
+                        parsed_usage = json.loads(process_info)
+                        if isinstance(parsed_usage, dict):
+                            usage = parsed_usage
+                reported_model = usage.get("model") or writer
+                self.query_one(EventLog).info(f"{reported_model} response received")
 
                 new_prompt = new_prompt_data['updated_prompt']
                 reasoning = new_prompt_data.get('reasoning', '')
@@ -1723,7 +1752,13 @@ Based on this analysis of the TRAINING data, please generate an improved prompt 
                 self.query_one(PromptPanel).update_prompt(new_prompt)
 
                 # Log the update
-                self.query_one(EventLog).info(f"New prompt generated by gpt-5")
+                self.query_one(EventLog).info(f"New prompt generated by {reported_model}")
+                if usage.get("input_tokens") is not None and usage.get("output_tokens") is not None:
+                    price = usage.get("cost")
+                    estimate = f"estimated US${price:.6f}" if isinstance(price, (int, float)) else "cost unavailable"
+                    self.query_one(EventLog).info(
+                        f"Rule writer: {usage['input_tokens']} input, {usage['output_tokens']} output tokens; {estimate}"
+                    )
                 if reasoning:
                     self.query_one(EventLog).info(f"Reasoning: {reasoning[:100]}...")
 
@@ -1885,8 +1920,7 @@ def bootstrap(argv: Optional[Sequence[str]] = None) -> StandaloneApp:
     # Extract valid predictions from dataset for tool calling
     valid_predictions = extract_valid_predictions(dataset)
 
-    # Use RealLLMAdapter with hard-coded gpt-5-mini
-    model = RealLLMAdapter("gpt-5-mini", valid_predictions)
+    model = DecisionsModelAdapter(valid_predictions)
 
     prompt_manager = PromptManager("Choose randomly")
     export_path = args.export_json
@@ -1899,6 +1933,7 @@ def bootstrap(argv: Optional[Sequence[str]] = None) -> StandaloneApp:
         prompt_manager=prompt_manager,
         export_path=export_path,
         max_rounds=args.max_rounds,
+        rule_writer_model=config.rule_writer_model,
     )
     if args.lock is not None:
         app.run = LockingRun(app.run, args.lock)  # type: ignore[method-assign]

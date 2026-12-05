@@ -34,6 +34,9 @@ class AlreadyPredictedException(Exception):
         return self.message
 
 
+OPENAI_RULE_WRITER_SOL = "gpt-6.2-sol"
+
+
 OPENAI_MODELS = {
     "gpt-4o",
     "gpt-4o-2024-11-20",
@@ -497,10 +500,69 @@ def openai_prediction(model, prompt, valid_predictions):
     return answer, json.dumps(usage_obj)
 
 
+def _sol_reprompt_result(response):
+    """Validate the forced tool call and account for Standard token usage."""
+    if getattr(response, "model", None) != OPENAI_RULE_WRITER_SOL:
+        raise MissingUpdatedPrompt("Unexpected model reported for the rule writer")
+    choices = getattr(response, "choices", None) or []
+    if len(choices) != 1 or choices[0].finish_reason != "tool_calls":
+        raise MissingUpdatedPrompt("Rule writer did not finish with a tool call")
+    message = choices[0].message
+    calls = message.tool_calls or []
+    if getattr(message, "refusal", None) or len(calls) != 1:
+        raise MissingUpdatedPrompt("Rule writer did not provide exactly one tool call")
+    call = calls[0]
+    if call.type != "function" or call.function.name != "store_replacement_prompt":
+        raise MissingUpdatedPrompt("Rule writer returned the wrong tool")
+    try:
+        answer = json.loads(call.function.arguments)
+    except (TypeError, json.JSONDecodeError) as error:
+        raise MissingUpdatedPrompt("Rule writer returned invalid tool arguments") from error
+    if (not isinstance(answer, dict)
+            or set(answer) != {"reasoning", "updated_prompt"}
+            or not isinstance(answer["reasoning"], str)
+            or not isinstance(answer["updated_prompt"], str)
+            or not answer["updated_prompt"].strip()):
+        raise MissingUpdatedPrompt("Rule writer returned no usable replacement rule")
+
+    usage = getattr(response, "usage", None)
+    inputs = getattr(usage, "prompt_tokens", None)
+    outputs = getattr(usage, "completion_tokens", None)
+    details = getattr(usage, "prompt_tokens_details", None)
+    cached = getattr(details, "cached_tokens", None)
+    writes = getattr(details, "cache_write_tokens", None)
+    cost = None
+    valid_counts = (type(inputs) is int and inputs > 0
+                    and type(outputs) is int and outputs >= 0)
+    # Never invent a price when the API omits a billing bucket or changes tiers.
+    if (valid_counts and type(cached) is int and type(writes) is int
+            and 0 <= cached and 0 <= writes and cached + writes <= inputs
+            and getattr(response, "service_tier", None) == "default"):
+        # USD per million tokens, Standard with 30-minute cache retention:
+        # https://developers.openai.com/api/docs/models/gpt-6.2-sol
+        long_context = inputs > 272_000
+        cost = (
+            (2 if long_context else 1)
+            * ((inputs - cached - writes) * 2 + cached * 0.10 + writes * 2.50)
+            + outputs * (15 if long_context else 10)
+        ) / 1_000_000
+    return answer, json.dumps({
+        "model": response.model,
+        "input_tokens": inputs if valid_counts else None,
+        "output_tokens": outputs if valid_counts else None,
+        "cached_tokens": cached,
+        "cache_write_tokens": writes,
+        "cost": cost,
+    })
+
+
 def openai_reprompt(model, prompting_creation_prompt):
     from openai import OpenAI
 
-    client = OpenAI(api_key=open(os.path.expanduser("~/.openai.key")).read().strip())
+    is_sol = model == OPENAI_RULE_WRITER_SOL
+    client_options = {"max_retries": 0} if is_sol else {}
+    with open(os.path.expanduser("~/.openai.key")) as key_file:
+        client = OpenAI(api_key=key_file.read().strip(), **client_options)
     import json
     import sys
 
@@ -537,10 +599,21 @@ def openai_reprompt(model, prompting_creation_prompt):
         {"role": "user", "content": prompting_creation_prompt}
     ]
 
+    options = {}
+    if is_sol:
+        options = {
+            "parallel_tool_calls": False,
+            "service_tier": "default",
+            "max_completion_tokens": 8192,
+            "timeout": 120,
+        }
     response = client.chat.completions.create(model=model,
                                               messages=messages,
                                               tools=[reprompt_tool],
-                                              tool_choice={"type": "function", "function": {"name": "store_replacement_prompt"}})
+                                              tool_choice={"type": "function", "function": {"name": "store_replacement_prompt"}},
+                                              **options)
+    if is_sol:
+        return _sol_reprompt_result(response)
     print(response)
     usage = response.usage
     prompt_tokens = usage.prompt_tokens
@@ -727,6 +800,8 @@ def random_reprompt(model, prompting_creation_prompt):
 
 
 def dispatch_reprompt_prompt(model, prompting_creation_prompt):
+    if model == OPENAI_RULE_WRITER_SOL:
+        return openai_reprompt(model, prompting_creation_prompt)
     if model == 'random':
         return random_reprompt(model, prompting_creation_prompt)
     if model in ['phi4:latest', 'llama3.3:latest', 'falcon3:1b', 'falcon3:10b', 'gemma2:27b', 'gemma2:2b', 'phi4-mini', 'deepseek-r1:70b', 'qwq:32b', 'gemma3:27b', 'cogito:70b']:
