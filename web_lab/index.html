@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An animated, device-local explanation of narrative learning.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Narrative Learning Lab</title><link rel="stylesheet" href="style.css">
+<body><main>
+<header><div class="eyebrow">INTERACTIVE TEACHING LAB</div><h1>Teach a model<br><em>in plain language.</em></h1><p>Watch a rule go from examples to predictions, get corrected, and face data it hasn’t seen.</p><span class="pill">Runs on this device · no data upload</span></header>
+<section class="sheet setup" aria-labelledby="setup-title"><div class="overline">01 / PREPARE</div><h2 id="setup-title">Choose the examples</h2>
+<fieldset id="sources"><legend>Dataset source</legend>
+<label><input name="source" type="radio" value="obscured" checked> Obfuscated real</label>
+<label><input name="source" type="radio" value="real"> Named real</label>
+<label><input name="source" type="radio" value="upload"> Upload CSV</label>
+<label><input name="source" type="radio" value="synthetic"> Generate synthetic</label>
+<label><input name="source" type="radio" value="draw"> Draw synthetic</label></fieldset>
+<p id="dataset-info" class="muted" aria-live="polite"></p>
+<div id="file-panel" hidden><label>Choose a CSV <input type="file" id="csv" accept=".csv,text/csv"></label> <a href="sample.csv" download>Example CSV</a><small>Header required; 2–5 numeric features and class in the last column. Use 12–60 rows and at least six of each class.</small></div>
+<div id="synth-panel" hidden><label>Pattern <select id="pattern"><option value="diagonal">Diagonal split</option><option value="corners">Checkerboard</option><option value="orbit">Inside/outside ring</option></select></label><label> Seed <input id="seed" type="number" value="325" step="1" min="0" max="999999"></label><label> Label noise <select id="noise"><option value="0">None</option><option value=".12">12%</option><option value=".25">25%</option></select></label><button id="regen">Regenerate</button></div>
+<div id="draw-panel" hidden><p>Choose a class and place points. For keyboard entry use the X and Y controls. Add at least six points of each class. <a href="#plot-wrap">Go to drawing grid</a>.</p><label>Class <select id="draw-class"><option value="0">A · teal circle</option><option value="1">B · amber diamond</option></select></label><label>X <input id="x" type="number" min="0" max="100" value="35"></label><label>Y <input id="y" type="number" min="0" max="100" value="65"></label><button id="add">Add point</button><button id="undo">Undo</button><button id="clear">Clear</button><p id="draw-count" aria-live="polite"></p></div>
+<div class="setup-bottom"><div><label for="engine">Rule writer and interpreter</label><select id="engine"><option value="browser">Built-in browser model</option><option value="baseline">Deterministic demo (not AI)</option></select><p id="availability" class="muted" aria-live="polite">Checking browser support…</p></div><div><label for="rounds">Candidate rounds</label><select id="rounds"><option value="2">2 rounds</option><option value="3" selected>3 rounds</option><option value="4">4 rounds</option></select></div><div><label for="speed">Animation speed</label><select id="speed"><option value="1">Normal</option><option value="2">Fast</option><option value="0">Instant</option></select></div></div>
+<div class="actions"><button id="start" class="primary">Run the lesson</button><button id="pause" disabled>Pause animation</button><button id="stop" disabled>Stop</button><button id="reveal" disabled>Reveal held-out test</button></div>
+<p class="warning" id="error" role="alert" hidden></p>
+</section>
+<section class="sheet lesson" aria-labelledby="lesson-title"><div class="overline">02 / FOLLOW THE RULE</div><h2 id="lesson-title">The learning loop</h2>
+<ol id="roles" class="roles"><li data-role="training"><b>Training</b><span>Share labelled examples</span></li><li data-role="writer"><b>Rule writer</b><span>Draft a short rule</span></li><li data-role="interpreter"><b>Interpreter</b><span>Apply it without labels</span></li><li data-role="validation"><b>Validation</b><span>Score and select</span></li><li data-role="test"><b>Held-out test</b><span>Reveal once, after selection</span></li></ol>
+<div id="status" class="status" role="status">Choose data and run the lesson to begin.</div>
+<div class="lab-grid"><div><div class="plot-head"><h3>Examples and predictions</h3><span id="active-split"></span></div><div id="plot-wrap" tabindex="-1"><canvas id="plot" width="600" height="390" aria-label="Two-dimensional plot; a prediction table below also reports the results."></canvas></div><p class="muted" id="plot-note"></p><p id="legend" class="legend">● A · ◆ B · ○ hidden/pending · + correct · × incorrect</p><div id="table-wrap" hidden><table><caption id="table-caption">Predictions</caption><thead><tr><th scope="col">Row</th><th scope="col">Prediction</th><th scope="col">Actual</th><th scope="col">Result</th></tr></thead><tbody id="predictions"></tbody></table></div></div>
+<aside><div class="rule-block"><div class="overline">CANDIDATE RULE</div><p id="rule">No rule yet.</p></div><div class="score-block"><div class="overline">VALIDATION LEADERBOARD</div><ol id="scores"></ol><p id="winner" class="muted">Highest balanced accuracy wins. Ties keep the earlier rule.</p></div></aside></div>
+</section>
+<footer>Data stay in this tab. The browser may download its model separately; the built-in model needs eligible desktop Chrome. Obfuscation is for teaching, not for anonymising private data. <a href="https://archive.ics.uci.edu/dataset/53/iris">Iris source and CC BY 4.0</a> · <a href="https://developer.chrome.com/docs/ai/prompt-api">Browser model requirements</a></footer>
+</main><script type="module" src="app.js"></script></body></html>

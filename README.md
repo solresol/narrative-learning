@@ -192,6 +192,8 @@ PGUSER=root PGDATABASE=narrative ./check_round_consistency.py
 
 ## Website export
 
+The [public interactive lab](https://narrative-learning.symmachus.org/lab/) is built from `web_lab/` and featured on the generated homepage. It runs in the browser; files selected in the lab are never uploaded. The no-AI demo works without a built-in language model.
+
 Run `./export_website.py` to generate static HTML pages in the `website/` directory. You can publish the site with:
 
 ```bash

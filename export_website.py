@@ -1557,6 +1557,8 @@ def main() -> None:
     shutil.copy(
         os.path.join(TEMPLATES_DIR, "style.css"), os.path.join(BASE_DIR, "style.css")
     )
+    lab_dir = os.path.join(os.path.dirname(__file__), "web_lab")
+    shutil.copytree(lab_dir, os.path.join(BASE_DIR, "lab"), dirs_exist_ok=True)
     conn = get_connection()
     incomplete_lookup = lookup_incomplete_investigations(conn)
     cur = conn.cursor()
@@ -1696,6 +1698,7 @@ def main() -> None:
     generate_incomplete_page(conn, os.path.join(BASE_DIR, "incomplete"))
 
     index_body_parts = [
+        _env.get_template("lab_promo.html").render(),
         "<p>Narrative Learning studies the iterative training of reasoning models that explain their answers.</p>",
         "<p>This site serves as an observatory to track progress and compare ensembles to traditional explainable models.</p>",
     ]

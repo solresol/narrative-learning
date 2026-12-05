@@ -10,6 +10,8 @@ on:
       - .github/workflows/deploy.yml
       - web.sh
       - outputs/**
+      - templates/**
+      - web_lab/**
 
 jobs:
   deploy:
